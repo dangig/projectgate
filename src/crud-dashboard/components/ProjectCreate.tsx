@@ -1,26 +1,27 @@
 import * as React from 'react';
 import { useNavigate } from 'react-router';
 import useNotifications from '../hooks/useNotifications/useNotifications';
-import { validate as validateEmployee, type Employee } from '../data/employees';
-import { useCreateEmployee } from '../hooks/useEmployees';
-import EmployeeForm, {
+import { validate as validateProject, type Project } from '../data/projects';
+import { useCreateProject } from '../hooks/useProjects';
+import ProjectForm, {
   type FormFieldValue,
-  type EmployeeFormState,
-} from './EmployeeForm';
+  type ProjectFormState,
+} from './ProjectForm';
 import PageContainer from './PageContainer';
 
-const INITIAL_FORM_VALUES: Partial<EmployeeFormState['values']> = {
-  role: 'Market',
-  isFullTime: true,
+const INITIAL_FORM_VALUES: Partial<ProjectFormState['values']> = {
+  department: 'Market',
+  approved: true,
+  comments: '',
 };
 
-export default function EmployeeCreate() {
+export default function ProjectCreate() {
   const navigate = useNavigate();
 
   const notifications = useNotifications();
-  const createEmployeeMutation = useCreateEmployee();
+  const createProjectMutation = useCreateProject();
 
-  const [formState, setFormState] = React.useState<EmployeeFormState>(() => ({
+  const [formState, setFormState] = React.useState<ProjectFormState>(() => ({
     values: INITIAL_FORM_VALUES,
     errors: {},
   }));
@@ -28,7 +29,7 @@ export default function EmployeeCreate() {
   const formErrors = formState.errors;
 
   const setFormValues = React.useCallback(
-    (newFormValues: Partial<EmployeeFormState['values']>) => {
+    (newFormValues: Partial<ProjectFormState['values']>) => {
       setFormState((previousState) => ({
         ...previousState,
         values: newFormValues,
@@ -38,7 +39,7 @@ export default function EmployeeCreate() {
   );
 
   const setFormErrors = React.useCallback(
-    (newFormErrors: Partial<EmployeeFormState['errors']>) => {
+    (newFormErrors: Partial<ProjectFormState['errors']>) => {
       setFormState((previousState) => ({
         ...previousState,
         errors: newFormErrors,
@@ -48,9 +49,9 @@ export default function EmployeeCreate() {
   );
 
   const handleFormFieldChange = React.useCallback(
-    (name: keyof EmployeeFormState['values'], value: FormFieldValue) => {
-      const validateField = async (values: Partial<EmployeeFormState['values']>) => {
-        const { issues } = validateEmployee(values);
+    (name: keyof ProjectFormState['values'], value: FormFieldValue) => {
+      const validateField = async (values: Partial<ProjectFormState['values']>) => {
+        const { issues } = validateProject(values);
         setFormErrors({
           ...formErrors,
           [name]: issues?.find((issue) => issue.path?.[0] === name)?.message,
@@ -70,7 +71,7 @@ export default function EmployeeCreate() {
   }, [setFormValues]);
 
   const handleFormSubmit = React.useCallback(async () => {
-    const { issues } = validateEmployee(formValues);
+    const { issues } = validateProject(formValues);
     if (issues && issues.length > 0) {
       setFormErrors(
         Object.fromEntries(issues.map((issue) => [issue.path?.[0], issue.message])),
@@ -80,16 +81,19 @@ export default function EmployeeCreate() {
     setFormErrors({});
 
     try {
-      await createEmployeeMutation.mutateAsync(formValues as Omit<Employee, 'id'>);
-      notifications.show('Employee created successfully.', {
+      await createProjectMutation.mutateAsync({
+        ...(formValues as Omit<Project, 'id'>),
+        comments: formValues.comments ?? '',
+      });
+      notifications.show('Project created successfully.', {
         severity: 'success',
         autoHideDuration: 3000,
       });
 
-      navigate('/employees');
+      navigate('/projects');
     } catch (createError) {
       notifications.show(
-        `Failed to create employee. Reason: ${(createError as Error).message}`,
+        `Failed to create project. Reason: ${(createError as Error).message}`,
         {
           severity: 'error',
           autoHideDuration: 3000,
@@ -97,14 +101,14 @@ export default function EmployeeCreate() {
       );
       throw createError;
     }
-  }, [formValues, navigate, notifications, setFormErrors, createEmployeeMutation]);
+  }, [formValues, navigate, notifications, setFormErrors, createProjectMutation]);
 
   return (
     <PageContainer
-      title="New Employee"
-      breadcrumbs={[{ title: 'Employees', path: '/employees' }, { title: 'New' }]}
+      title="New Project"
+      breadcrumbs={[{ title: 'Projects', path: '/projects' }, { title: 'New' }]}
     >
-      <EmployeeForm
+      <ProjectForm
         formState={formState}
         onFieldChange={handleFormFieldChange}
         onSubmit={handleFormSubmit}

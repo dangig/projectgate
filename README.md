@@ -6,7 +6,7 @@ React admin app scaffolded with [Vite](https://vite.dev/), [Material UI CRUD Das
 
 - **Vite** + **React** + **TypeScript**
 - **MUI** (`@mui/material`, `@mui/x-data-grid`, `@mui/x-date-pickers`)
-- **MUI CRUD Dashboard** template (employee CRUD demo with `localStorage`)
+- **MUI CRUD Dashboard** template (project CRUD demo with `localStorage`)
 - **TanStack React Query** for server-state (list, detail, create, update, delete)
 - **React Router** (browser history)
 
@@ -23,11 +23,15 @@ npm run preview
 
 | Path | Page |
 |------|------|
-| `/` | Redirects to `/employees` |
-| `/employees` | Employee list (Data Grid) |
-| `/employees/new` | Create employee |
-| `/employees/:id` | Employee detail |
-| `/employees/:id/edit` | Edit employee |
+| `/` | Redirects to `/projects` |
+| `/projects` | Project list (Data Grid) |
+| `/projects/new` | Create project |
+| `/projects/:id` | Project detail |
+| `/projects/:id/edit` | Edit project |
+
+## Project model
+
+Each project has: **Name**, **Gate** (number), **Start date**, **Department** (`Market` \| `Finance` \| `Development`), **Approved** (boolean), and **Comments** (string).
 
 ## Project layout
 

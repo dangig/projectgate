@@ -22,13 +22,13 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useDialogs } from '../hooks/useDialogs/useDialogs';
 import useNotifications from '../hooks/useNotifications/useNotifications';
-import { useDeleteEmployee, useEmployeesList } from '../hooks/useEmployees';
-import type { Employee } from '../data/employees';
+import { useDeleteProject, useProjectsList } from '../hooks/useProjects';
+import type { Project } from '../data/projects';
 import PageContainer from './PageContainer';
 
 const INITIAL_PAGE_SIZE = 10;
 
-export default function EmployeeList() {
+export default function ProjectList() {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -62,9 +62,9 @@ export default function EmployeeList() {
     isLoading,
     isFetching,
     refetch,
-  } = useEmployeesList(listParams);
+  } = useProjectsList(listParams);
 
-  const deleteEmployeeMutation = useDeleteEmployee();
+  const deleteProjectMutation = useDeleteProject();
 
   const handlePaginationModelChange = React.useCallback(
     (model: GridPaginationModel) => {
@@ -131,28 +131,28 @@ export default function EmployeeList() {
 
   const handleRowClick = React.useCallback<GridEventListener<'rowClick'>>(
     ({ row }) => {
-      navigate(`/employees/${row.id}`);
+      navigate(`/projects/${row.id}`);
     },
     [navigate],
   );
 
   const handleCreateClick = React.useCallback(() => {
-    navigate('/employees/new');
+    navigate('/projects/new');
   }, [navigate]);
 
   const handleRowEdit = React.useCallback(
-    (employee: Employee) => () => {
-      navigate(`/employees/${employee.id}/edit`);
+    (project: Project) => () => {
+      navigate(`/projects/${project.id}/edit`);
     },
     [navigate],
   );
 
   const handleRowDelete = React.useCallback(
-    (employee: Employee) => async () => {
+    (project: Project) => async () => {
       const confirmed = await dialogs.confirm(
-        `Do you wish to delete ${employee.name}?`,
+        `Do you wish to delete ${project.name}?`,
         {
-          title: `Delete employee?`,
+          title: `Delete project?`,
           severity: 'error',
           okText: 'Delete',
           cancelText: 'Cancel',
@@ -161,15 +161,15 @@ export default function EmployeeList() {
 
       if (confirmed) {
         try {
-          await deleteEmployeeMutation.mutateAsync(Number(employee.id));
+          await deleteProjectMutation.mutateAsync(Number(project.id));
 
-          notifications.show('Employee deleted successfully.', {
+          notifications.show('Project deleted successfully.', {
             severity: 'success',
             autoHideDuration: 3000,
           });
         } catch (deleteError) {
           notifications.show(
-            `Failed to delete employee. Reason:' ${(deleteError as Error).message}`,
+            `Failed to delete project. Reason:' ${(deleteError as Error).message}`,
             {
               severity: 'error',
               autoHideDuration: 3000,
@@ -178,7 +178,7 @@ export default function EmployeeList() {
         }
       }
     },
-    [dialogs, notifications, deleteEmployeeMutation],
+    [dialogs, notifications, deleteProjectMutation],
   );
 
   const initialState = React.useMemo(
@@ -191,27 +191,28 @@ export default function EmployeeList() {
   const columns = React.useMemo<GridColDef[]>(
     () => [
       { field: 'id', headerName: 'ID' },
-      { field: 'name', headerName: 'Name', width: 140 },
-      { field: 'age', headerName: 'Age', type: 'number' },
+      { field: 'name', headerName: 'Name', width: 180 },
+      { field: 'gate', headerName: 'Gate', type: 'number' },
       {
-        field: 'joinDate',
-        headerName: 'Join date',
+        field: 'startDate',
+        headerName: 'Start date',
         type: 'date',
         valueGetter: (value) => value && new Date(value),
         width: 140,
       },
       {
-        field: 'role',
+        field: 'department',
         headerName: 'Department',
         type: 'singleSelect',
         valueOptions: ['Market', 'Finance', 'Development'],
         width: 160,
       },
-      { field: 'isFullTime', headerName: 'Full-time', type: 'boolean' },
+      { field: 'approved', headerName: 'Approved', type: 'boolean' },
+      { field: 'comments', headerName: 'Comments', flex: 1, minWidth: 160 },
       {
         field: 'actions',
         type: 'actions',
-        flex: 1,
+        width: 100,
         align: 'right',
         getActions: ({ row }) => [
           <GridActionsCellItem
@@ -232,7 +233,7 @@ export default function EmployeeList() {
     [handleRowEdit, handleRowDelete],
   );
 
-  const pageTitle = 'Employees';
+  const pageTitle = 'Projects';
 
   return (
     <PageContainer
@@ -279,7 +280,7 @@ export default function EmployeeList() {
             onFilterModelChange={handleFilterModelChange}
             disableRowSelectionOnClick
             onRowClick={handleRowClick}
-            loading={isLoading || isFetching || deleteEmployeeMutation.isPending}
+            loading={isLoading || isFetching || deleteProjectMutation.isPending}
             initialState={initialState}
             showToolbar
             pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}

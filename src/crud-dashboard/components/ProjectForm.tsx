@@ -18,28 +18,28 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate } from 'react-router';
 import dayjs, { Dayjs } from 'dayjs';
-import type { Employee } from '../data/employees';
+import type { Project } from '../data/projects';
 
-export interface EmployeeFormState {
-  values: Partial<Omit<Employee, 'id'>>;
-  errors: Partial<Record<keyof EmployeeFormState['values'], string>>;
+export interface ProjectFormState {
+  values: Partial<Omit<Project, 'id'>>;
+  errors: Partial<Record<keyof ProjectFormState['values'], string>>;
 }
 
 export type FormFieldValue = string | string[] | number | boolean | File | null;
 
-export interface EmployeeFormProps {
-  formState: EmployeeFormState;
+export interface ProjectFormProps {
+  formState: ProjectFormState;
   onFieldChange: (
-    name: keyof EmployeeFormState['values'],
+    name: keyof ProjectFormState['values'],
     value: FormFieldValue,
   ) => void;
-  onSubmit: (formValues: Partial<EmployeeFormState['values']>) => Promise<void>;
-  onReset?: (formValues: Partial<EmployeeFormState['values']>) => void;
+  onSubmit: (formValues: Partial<ProjectFormState['values']>) => Promise<void>;
+  onReset?: (formValues: Partial<ProjectFormState['values']>) => void;
   submitButtonLabel: string;
   backButtonPath?: string;
 }
 
-export default function EmployeeForm(props: EmployeeFormProps) {
+export default function ProjectForm(props: ProjectFormProps) {
   const {
     formState,
     onFieldChange,
@@ -73,7 +73,7 @@ export default function EmployeeForm(props: EmployeeFormProps) {
   const handleTextFieldChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       onFieldChange(
-        event.target.name as keyof EmployeeFormState['values'],
+        event.target.name as keyof ProjectFormState['values'],
         event.target.value,
       );
     },
@@ -83,7 +83,7 @@ export default function EmployeeForm(props: EmployeeFormProps) {
   const handleNumberFieldChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       onFieldChange(
-        event.target.name as keyof EmployeeFormState['values'],
+        event.target.name as keyof ProjectFormState['values'],
         Number(event.target.value),
       );
     },
@@ -92,13 +92,13 @@ export default function EmployeeForm(props: EmployeeFormProps) {
 
   const handleCheckboxFieldChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>, checked: boolean) => {
-      onFieldChange(event.target.name as keyof EmployeeFormState['values'], checked);
+      onFieldChange(event.target.name as keyof ProjectFormState['values'], checked);
     },
     [onFieldChange],
   );
 
   const handleDateFieldChange = React.useCallback(
-    (fieldName: keyof EmployeeFormState['values']) => (value: Dayjs | null) => {
+    (fieldName: keyof ProjectFormState['values']) => (value: Dayjs | null) => {
       if (value?.isValid()) {
         onFieldChange(fieldName, value.toISOString() ?? null);
       } else if (formValues[fieldName]) {
@@ -111,7 +111,7 @@ export default function EmployeeForm(props: EmployeeFormProps) {
   const handleSelectFieldChange = React.useCallback(
     (event: SelectChangeEvent) => {
       onFieldChange(
-        event.target.name as keyof EmployeeFormState['values'],
+        event.target.name as keyof ProjectFormState['values'],
         event.target.value,
       );
     },
@@ -125,7 +125,7 @@ export default function EmployeeForm(props: EmployeeFormProps) {
   }, [formValues, onReset]);
 
   const handleBack = React.useCallback(() => {
-    navigate(backButtonPath ?? '/employees');
+    navigate(backButtonPath ?? '/projects');
   }, [navigate, backButtonPath]);
 
   return (
@@ -153,26 +153,26 @@ export default function EmployeeForm(props: EmployeeFormProps) {
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
             <TextField
               type="number"
-              value={formValues.age ?? ''}
+              value={formValues.gate ?? ''}
               onChange={handleNumberFieldChange}
-              name="age"
-              label="Age"
-              error={!!formErrors.age}
-              helperText={formErrors.age ?? ' '}
+              name="gate"
+              label="Gate"
+              error={!!formErrors.gate}
+              helperText={formErrors.gate ?? ' '}
               fullWidth
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
             <LocalizationProvider dateAdapter={AdapterDayjs}>
               <DatePicker
-                value={formValues.joinDate ? dayjs(formValues.joinDate) : null}
-                onChange={handleDateFieldChange('joinDate')}
-                name="joinDate"
-                label="Join date"
+                value={formValues.startDate ? dayjs(formValues.startDate) : null}
+                onChange={handleDateFieldChange('startDate')}
+                name="startDate"
+                label="Start date"
                 slotProps={{
                   textField: {
-                    error: !!formErrors.joinDate,
-                    helperText: formErrors.joinDate ?? ' ',
+                    error: !!formErrors.startDate,
+                    helperText: formErrors.startDate ?? ' ',
                     fullWidth: true,
                   },
                 }}
@@ -180,13 +180,13 @@ export default function EmployeeForm(props: EmployeeFormProps) {
             </LocalizationProvider>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
-            <FormControl error={!!formErrors.role} fullWidth>
-              <InputLabel id="employee-role-label">Department</InputLabel>
+            <FormControl error={!!formErrors.department} fullWidth>
+              <InputLabel id="project-department-label">Department</InputLabel>
               <Select
-                value={formValues.role ?? ''}
+                value={formValues.department ?? ''}
                 onChange={handleSelectFieldChange as SelectProps['onChange']}
-                labelId="employee-role-label"
-                name="role"
+                labelId="project-department-label"
+                name="department"
                 label="Department"
                 defaultValue=""
                 fullWidth
@@ -195,26 +195,39 @@ export default function EmployeeForm(props: EmployeeFormProps) {
                 <MenuItem value="Finance">Finance</MenuItem>
                 <MenuItem value="Development">Development</MenuItem>
               </Select>
-              <FormHelperText>{formErrors.role ?? ' '}</FormHelperText>
+              <FormHelperText>{formErrors.department ?? ' '}</FormHelperText>
             </FormControl>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
             <FormControl>
               <FormControlLabel
-                name="isFullTime"
+                name="approved"
                 control={
                   <Checkbox
                     size="large"
-                    checked={formValues.isFullTime ?? false}
+                    checked={formValues.approved ?? false}
                     onChange={handleCheckboxFieldChange}
                   />
                 }
-                label="Full-time"
+                label="Approved"
               />
-              <FormHelperText error={!!formErrors.isFullTime}>
-                {formErrors.isFullTime ?? ' '}
+              <FormHelperText error={!!formErrors.approved}>
+                {formErrors.approved ?? ' '}
               </FormHelperText>
             </FormControl>
+          </Grid>
+          <Grid size={{ xs: 12 }} sx={{ display: 'flex' }}>
+            <TextField
+              value={formValues.comments ?? ''}
+              onChange={handleTextFieldChange}
+              name="comments"
+              label="Comments"
+              error={!!formErrors.comments}
+              helperText={formErrors.comments ?? ' '}
+              fullWidth
+              multiline
+              minRows={3}
+            />
           </Grid>
         </Grid>
       </FormGroup>

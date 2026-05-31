@@ -1,10 +1,10 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import DashboardLayout from './components/DashboardLayout';
-import EmployeeList from './components/EmployeeList';
-import EmployeeShow from './components/EmployeeShow';
-import EmployeeCreate from './components/EmployeeCreate';
-import EmployeeEdit from './components/EmployeeEdit';
+import ProjectList from './components/ProjectList';
+import ProjectShow from './components/ProjectShow';
+import ProjectCreate from './components/ProjectCreate';
+import ProjectEdit from './components/ProjectEdit';
 import NotificationsProvider from './hooks/useNotifications/NotificationsProvider';
 import DialogsProvider from './hooks/useDialogs/DialogsProvider';
 import AppTheme from '../shared-theme/AppTheme';
@@ -21,27 +21,27 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/employees" replace />,
+        element: <Navigate to="/projects" replace />,
       },
       {
-        path: '/employees',
-        Component: EmployeeList,
+        path: '/projects',
+        Component: ProjectList,
       },
       {
-        path: '/employees/new',
-        Component: EmployeeCreate,
+        path: '/projects/new',
+        Component: ProjectCreate,
       },
       {
-        path: '/employees/:employeeId/edit',
-        Component: EmployeeEdit,
+        path: '/projects/:projectId/edit',
+        Component: ProjectEdit,
       },
       {
-        path: '/employees/:employeeId',
-        Component: EmployeeShow,
+        path: '/projects/:projectId',
+        Component: ProjectShow,
       },
       {
         path: '*',
-        element: <Navigate to="/employees" replace />,
+        element: <Navigate to="/projects" replace />,
       },
     ],
   },

@@ -4,27 +4,27 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useNavigate, useParams } from 'react-router';
 import useNotifications from '../hooks/useNotifications/useNotifications';
-import { validate as validateEmployee } from '../data/employees';
-import { useEmployee, useUpdateEmployee } from '../hooks/useEmployees';
-import EmployeeForm, {
+import { validate as validateProject } from '../data/projects';
+import { useProject, useUpdateProject } from '../hooks/useProjects';
+import ProjectForm, {
   type FormFieldValue,
-  type EmployeeFormState,
-} from './EmployeeForm';
+  type ProjectFormState,
+} from './ProjectForm';
 import PageContainer from './PageContainer';
 
-function EmployeeEditForm({
+function ProjectEditForm({
   initialValues,
   onSubmit,
 }: {
-  initialValues: Partial<EmployeeFormState['values']>;
-  onSubmit: (formValues: Partial<EmployeeFormState['values']>) => Promise<void>;
+  initialValues: Partial<ProjectFormState['values']>;
+  onSubmit: (formValues: Partial<ProjectFormState['values']>) => Promise<void>;
 }) {
-  const { employeeId } = useParams();
+  const { projectId } = useParams();
   const navigate = useNavigate();
 
   const notifications = useNotifications();
 
-  const [formState, setFormState] = React.useState<EmployeeFormState>(() => ({
+  const [formState, setFormState] = React.useState<ProjectFormState>(() => ({
     values: initialValues,
     errors: {},
   }));
@@ -32,7 +32,7 @@ function EmployeeEditForm({
   const formErrors = formState.errors;
 
   const setFormValues = React.useCallback(
-    (newFormValues: Partial<EmployeeFormState['values']>) => {
+    (newFormValues: Partial<ProjectFormState['values']>) => {
       setFormState((previousState) => ({
         ...previousState,
         values: newFormValues,
@@ -42,7 +42,7 @@ function EmployeeEditForm({
   );
 
   const setFormErrors = React.useCallback(
-    (newFormErrors: Partial<EmployeeFormState['errors']>) => {
+    (newFormErrors: Partial<ProjectFormState['errors']>) => {
       setFormState((previousState) => ({
         ...previousState,
         errors: newFormErrors,
@@ -52,9 +52,9 @@ function EmployeeEditForm({
   );
 
   const handleFormFieldChange = React.useCallback(
-    (name: keyof EmployeeFormState['values'], value: FormFieldValue) => {
-      const validateField = async (values: Partial<EmployeeFormState['values']>) => {
-        const { issues } = validateEmployee(values);
+    (name: keyof ProjectFormState['values'], value: FormFieldValue) => {
+      const validateField = async (values: Partial<ProjectFormState['values']>) => {
+        const { issues } = validateProject(values);
         setFormErrors({
           ...formErrors,
           [name]: issues?.find((issue) => issue.path?.[0] === name)?.message,
@@ -74,7 +74,7 @@ function EmployeeEditForm({
   }, [initialValues, setFormValues]);
 
   const handleFormSubmit = React.useCallback(async () => {
-    const { issues } = validateEmployee(formValues);
+    const { issues } = validateProject(formValues);
     if (issues && issues.length > 0) {
       setFormErrors(
         Object.fromEntries(issues.map((issue) => [issue.path?.[0], issue.message])),
@@ -84,16 +84,19 @@ function EmployeeEditForm({
     setFormErrors({});
 
     try {
-      await onSubmit(formValues);
-      notifications.show('Employee edited successfully.', {
+      await onSubmit({
+        ...formValues,
+        comments: formValues.comments ?? '',
+      });
+      notifications.show('Project edited successfully.', {
         severity: 'success',
         autoHideDuration: 3000,
       });
 
-      navigate('/employees');
+      navigate('/projects');
     } catch (editError) {
       notifications.show(
-        `Failed to edit employee. Reason: ${(editError as Error).message}`,
+        `Failed to edit project. Reason: ${(editError as Error).message}`,
         {
           severity: 'error',
           autoHideDuration: 3000,
@@ -104,34 +107,34 @@ function EmployeeEditForm({
   }, [formValues, navigate, notifications, onSubmit, setFormErrors]);
 
   return (
-    <EmployeeForm
+    <ProjectForm
       formState={formState}
       onFieldChange={handleFormFieldChange}
       onSubmit={handleFormSubmit}
       onReset={handleFormReset}
       submitButtonLabel="Save"
-      backButtonPath={`/employees/${employeeId}`}
+      backButtonPath={`/projects/${projectId}`}
     />
   );
 }
 
-export default function EmployeeEdit() {
-  const { employeeId } = useParams();
-  const id = Number(employeeId);
+export default function ProjectEdit() {
+  const { projectId } = useParams();
+  const id = Number(projectId);
 
   const {
-    data: employee,
+    data: project,
     error,
     isLoading,
-  } = useEmployee(id);
+  } = useProject(id);
 
-  const updateEmployeeMutation = useUpdateEmployee();
+  const updateProjectMutation = useUpdateProject();
 
   const handleSubmit = React.useCallback(
-    async (formValues: Partial<EmployeeFormState['values']>) => {
-      await updateEmployeeMutation.mutateAsync({ id, data: formValues });
+    async (formValues: Partial<ProjectFormState['values']>) => {
+      await updateProjectMutation.mutateAsync({ id, data: formValues });
     },
-    [id, updateEmployeeMutation],
+    [id, updateProjectMutation],
   );
 
   const renderEdit = React.useMemo(() => {
@@ -160,17 +163,17 @@ export default function EmployeeEdit() {
       );
     }
 
-    return employee ? (
-      <EmployeeEditForm initialValues={employee} onSubmit={handleSubmit} />
+    return project ? (
+      <ProjectEditForm initialValues={project} onSubmit={handleSubmit} />
     ) : null;
-  }, [isLoading, error, employee, handleSubmit]);
+  }, [isLoading, error, project, handleSubmit]);
 
   return (
     <PageContainer
-      title={`Edit Employee ${employeeId}`}
+      title={`Edit Project ${projectId}`}
       breadcrumbs={[
-        { title: 'Employees', path: '/employees' },
-        { title: `Employee ${employeeId}`, path: `/employees/${employeeId}` },
+        { title: 'Projects', path: '/projects' },
+        { title: `Project ${projectId}`, path: `/projects/${projectId}` },
         { title: 'Edit' },
       ]}
     >
