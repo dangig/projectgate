@@ -15,8 +15,8 @@ export interface Project {
 const INITIAL_PROJECTS_STORE: Project[] = [
   {
     id: 1,
-    name: 'North Gate Expansion',
-    gate: 25,
+    name: 'Project One',
+    gate: 2,
     startDate: '2025-07-16T00:00:00.000Z',
     department: 'Finance',
     approved: true,
@@ -24,8 +24,8 @@ const INITIAL_PROJECTS_STORE: Project[] = [
   },
   {
     id: 2,
-    name: 'West Campus Retrofit',
-    gate: 36,
+    name: 'Project Two Retrofit',
+    gate: 1,
     startDate: '2025-07-16T00:00:00.000Z',
     department: 'Market',
     approved: false,
@@ -34,7 +34,7 @@ const INITIAL_PROJECTS_STORE: Project[] = [
   {
     id: 3,
     name: 'Platform Modernization',
-    gate: 19,
+    gate: 4,
     startDate: '2025-07-16T00:00:00.000Z',
     department: 'Development',
     approved: true,

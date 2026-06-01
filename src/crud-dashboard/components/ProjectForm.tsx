@@ -225,8 +225,6 @@ export default function ProjectForm(props: ProjectFormProps) {
               error={!!formErrors.comments}
               helperText={formErrors.comments ?? ' '}
               fullWidth
-              multiline
-              minRows={3}
             />
           </Grid>
         </Grid>
