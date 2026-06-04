@@ -1,4 +1,5 @@
 import type { GridFilterModel, GridPaginationModel, GridSortModel } from '@mui/x-data-grid';
+import { graphqlRequest } from '../../lib/graphqlClient';
 
 export type ProjectDepartment = 'Market' | 'Finance' | 'Development';
 
@@ -12,43 +13,46 @@ export interface Project {
   comments: string;
 }
 
-const INITIAL_PROJECTS_STORE: Project[] = [
-  {
-    id: 1,
-    name: 'Project One',
-    gate: 2,
-    startDate: '2025-07-16T00:00:00.000Z',
-    department: 'Finance',
-    approved: true,
-    comments: 'Phase one planning complete.',
-  },
-  {
-    id: 2,
-    name: 'Project Two Retrofit',
-    gate: 1,
-    startDate: '2025-07-16T00:00:00.000Z',
-    department: 'Market',
-    approved: false,
-    comments: 'Awaiting budget approval.',
-  },
-  {
-    id: 3,
-    name: 'Platform Modernization',
-    gate: 4,
-    startDate: '2025-07-16T00:00:00.000Z',
-    department: 'Development',
-    approved: true,
-    comments: '',
-  },
-];
+/**
+ * Fields selected for every project returned by the GraphQL server. Kept in one
+ * place so each operation stays in sync with the {@link Project} type above.
+ */
+const PROJECT_FIELDS = `
+  id
+  name
+  gate
+  startDate
+  department
+  approved
+  comments
+`;
 
-export function getProjectsStore(): Project[] {
-  const stringifiedProjects = localStorage.getItem('projects-store');
-  return stringifiedProjects ? JSON.parse(stringifiedProjects) : INITIAL_PROJECTS_STORE;
+/** Shape sent to / accepted by the server for create and update operations. */
+type ProjectInput = Omit<Project, 'id'>;
+
+interface ProjectsPage {
+  items: Project[];
+  itemCount: number;
 }
 
-export function setProjectsStore(projects: Project[]) {
-  return localStorage.setItem('projects-store', JSON.stringify(projects));
+/**
+ * Translates the MUI DataGrid filter model into the server-side filter input.
+ * Items without a field or value are dropped, mirroring the previous behaviour.
+ */
+function toFilterInput(filterModel: GridFilterModel) {
+  return (filterModel?.items ?? [])
+    .filter((item) => item.field && item.value != null && item.value !== '')
+    .map((item) => ({
+      field: item.field,
+      operator: item.operator,
+      value: String(item.value),
+    }));
+}
+
+function toSortInput(sortModel: GridSortModel) {
+  return (sortModel ?? [])
+    .filter((item) => item.sort)
+    .map((item) => ({ field: item.field, sort: item.sort }));
 }
 
 export async function getMany({
@@ -59,113 +63,92 @@ export async function getMany({
   paginationModel: GridPaginationModel;
   sortModel: GridSortModel;
   filterModel: GridFilterModel;
-}): Promise<{ items: Project[]; itemCount: number }> {
-  const projectsStore = getProjectsStore();
-
-  let filteredProjects = [...projectsStore];
-
-  if (filterModel?.items?.length) {
-    filterModel.items.forEach(({ field, value, operator }) => {
-      if (!field || value == null) {
-        return;
+}): Promise<ProjectsPage> {
+  const query = `
+    query Projects(
+      $pagination: PaginationInput!
+      $sort: [ProjectSortInput!]
+      $filter: [ProjectFilterInput!]
+    ) {
+      projects(pagination: $pagination, sort: $sort, filter: $filter) {
+        items {${PROJECT_FIELDS}}
+        itemCount
       }
+    }
+  `;
 
-      filteredProjects = filteredProjects.filter((project) => {
-        const projectValue = project[field as keyof Project];
-
-        switch (operator) {
-          case 'contains':
-            return String(projectValue).toLowerCase().includes(String(value).toLowerCase());
-          case 'equals':
-            return projectValue === value;
-          case 'startsWith':
-            return String(projectValue).toLowerCase().startsWith(String(value).toLowerCase());
-          case 'endsWith':
-            return String(projectValue).toLowerCase().endsWith(String(value).toLowerCase());
-          case '>':
-            return projectValue > value;
-          case '<':
-            return projectValue < value;
-          default:
-            return true;
-        }
-      });
-    });
-  }
-
-  if (sortModel?.length) {
-    filteredProjects.sort((a, b) => {
-      for (const { field, sort } of sortModel) {
-        if (a[field as keyof Project] < b[field as keyof Project]) {
-          return sort === 'asc' ? -1 : 1;
-        }
-        if (a[field as keyof Project] > b[field as keyof Project]) {
-          return sort === 'asc' ? 1 : -1;
-        }
-      }
-      return 0;
-    });
-  }
-
-  const start = paginationModel.page * paginationModel.pageSize;
-  const end = start + paginationModel.pageSize;
-  const paginatedProjects = filteredProjects.slice(start, end);
-
-  return {
-    items: paginatedProjects,
-    itemCount: filteredProjects.length,
-  };
-}
-
-export async function getOne(projectId: number) {
-  const projectsStore = getProjectsStore();
-
-  const projectToShow = projectsStore.find((project) => project.id === projectId);
-
-  if (!projectToShow) {
-    throw new Error('Project not found');
-  }
-  return projectToShow;
-}
-
-export async function createOne(data: Omit<Project, 'id'>) {
-  const projectsStore = getProjectsStore();
-
-  const newProject = {
-    id: projectsStore.reduce((max, project) => Math.max(max, project.id), 0) + 1,
-    ...data,
+  const variables = {
+    pagination: {
+      page: paginationModel.page,
+      pageSize: paginationModel.pageSize,
+    },
+    sort: toSortInput(sortModel),
+    filter: toFilterInput(filterModel),
   };
 
-  setProjectsStore([...projectsStore, newProject]);
-
-  return newProject;
+  const data = await graphqlRequest<{ projects: ProjectsPage }>(query, variables);
+  return data.projects;
 }
 
-export async function updateOne(projectId: number, data: Partial<Omit<Project, 'id'>>) {
-  const projectsStore = getProjectsStore();
+export async function getOne(projectId: number): Promise<Project> {
+  const query = `
+    query Project($id: Int!) {
+      project(id: $id) {${PROJECT_FIELDS}}
+    }
+  `;
 
-  let updatedProject: Project | null = null;
+  const data = await graphqlRequest<{ project: Project | null }>(query, {
+    id: projectId,
+  });
 
-  setProjectsStore(
-    projectsStore.map((project) => {
-      if (project.id === projectId) {
-        updatedProject = { ...project, ...data };
-        return updatedProject;
-      }
-      return project;
-    }),
-  );
-
-  if (!updatedProject) {
+  if (!data.project) {
     throw new Error('Project not found');
   }
-  return updatedProject;
+  return data.project;
 }
 
-export async function deleteOne(projectId: number) {
-  const projectsStore = getProjectsStore();
+export async function createOne(input: ProjectInput): Promise<Project> {
+  const mutation = `
+    mutation CreateProject($input: ProjectInput!) {
+      createProject(input: $input) {${PROJECT_FIELDS}}
+    }
+  `;
 
-  setProjectsStore(projectsStore.filter((project) => project.id !== projectId));
+  const data = await graphqlRequest<{ createProject: Project }>(mutation, {
+    input,
+  });
+  return data.createProject;
+}
+
+export async function updateOne(
+  projectId: number,
+  input: Partial<ProjectInput>,
+): Promise<Project> {
+  const mutation = `
+    mutation UpdateProject($id: Int!, $input: ProjectUpdateInput!) {
+      updateProject(id: $id, input: $input) {${PROJECT_FIELDS}}
+    }
+  `;
+
+  const data = await graphqlRequest<{ updateProject: Project | null }>(mutation, {
+    id: projectId,
+    input,
+  });
+
+  if (!data.updateProject) {
+    throw new Error('Project not found');
+  }
+  return data.updateProject;
+}
+
+export async function deleteOne(projectId: number): Promise<void> {
+  const mutation = `
+    mutation DeleteProject($id: Int!) {
+      deleteProject(id: $id)
+    }
+  `;
+
+  await graphqlRequest<{ deleteProject: unknown }>(mutation, { id: projectId });
 }
 
 type ValidationResult = { issues: { message: string; path: (keyof Project)[] }[] };
