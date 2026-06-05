@@ -163,9 +163,13 @@ export default function ProjectEdit() {
       );
     }
 
-    return project ? (
-      <ProjectEditForm initialValues={project} onSubmit={handleSubmit} />
-    ) : null;
+    if (!project) {
+      return null;
+    }
+
+    // remove id field from initialValues
+    const { id: _id, ...initialValues } = project;
+    return <ProjectEditForm initialValues={initialValues} onSubmit={handleSubmit} />;
   }, [isLoading, error, project, handleSubmit]);
 
   return (
